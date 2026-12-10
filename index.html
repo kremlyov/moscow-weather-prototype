@@ -143,8 +143,8 @@ button.summary-card { background: linear-gradient(105deg, #fcf9eb, #f8f9ef 42%, 
 .daily-headline { margin: 15px 0 0; min-height: 160px; font-size: 68px; font-size: clamp(47px, 17.9cqw, 75px); font-weight: 800; line-height: .96; letter-spacing: -.02em; }
 .daily-headline.long-title { font-size: clamp(35px, 13.3cqw, 57px); }
 
-.chart-stage { position: relative; margin-top: 50px; --marker: 60%; --stem-width: 45px; }
-.reading { --bubble-width: min(272px, 100%); position: relative; z-index: 2; width: var(--bubble-width); margin-left: clamp(0px, calc(var(--marker) - var(--bubble-width) / 2), calc(100% - var(--bubble-width))); border-radius: 34px; background: white; box-shadow: 0 0 4px #26263312, 0 13px 72px 15px #26263326; }
+.chart-stage { position: relative; margin-top: 50px; padding-top: var(--reading-slot); --reading-slot: 68px; --marker: 60%; --stem-width: 45px; }
+.reading { --bubble-width: min(272px, 100%); position: absolute; z-index: 2; top: var(--reading-slot); left: clamp(0px, calc(var(--marker) - var(--bubble-width) / 2), calc(100% - var(--bubble-width))); width: var(--bubble-width); transform: translateY(-100%); border-radius: 34px; background: white; box-shadow: 0 0 4px #26263312, 0 13px 72px 15px #26263326; }
 .reading-toggle { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 8px 12px 8px 8px; min-height: 68px; border-radius: inherit; cursor: pointer; }
 .reading-toggle .score-badge { width: 52px; height: 52px; }
 .reading-toggle .score-badge .ring-back { stroke: var(--soft); }
