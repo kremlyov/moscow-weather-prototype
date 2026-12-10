@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5ee">
+  <title>Погода в Москве · 10 декабря</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      --ink: #172f32;
+      --muted: #556b6b;
+      --teal: #205b55;
+      --paper: #f6f5ee;
+      --white: #fffefa;
+      --line: #dde4db;
+      --good: #53976b;
+      --fine: #e8ba55;
+      --rough: #df893d;
+      --bad: #cf6252;
+      --app-width: 420px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #e3ebe5; color: var(--ink); }
+    h1, h2, h3, p, dl, dd, figure, ul { margin: 0; }
+    ul { padding: 0; list-style: none; }
+    button { font: inherit; color: inherit; }
+    button, [role="slider"] { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, [role="slider"]:focus-visible { outline: 2px solid #08786d; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    body.sheet-open { overflow: hidden; }
+
+    .page { width: min(100%, var(--app-width)); min-height: 100dvh; margin-inline: auto; background: var(--paper); box-shadow: 0 0 48px #204a3d15; padding: 0 16px 22px; }
+    .masthead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+    .wordmark { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 720; }
+    .wordmark-icon { display: grid; place-items: center; border: 1px solid #9db8a8; background: #e4eee4; color: var(--teal); width: 30px; height: 30px; border-radius: 9px; font-size: 18px; }
+    .date { color: var(--muted); font-size: 12px; font-weight: 600; }
+
+    .radar { position: relative; overflow: hidden; isolation: isolate; height: 154px; border-radius: 16px; background: #173d3c; }
+    .radar canvas { display: block; width: 100%; height: 100%; }
+    .radar figcaption { position: absolute; bottom: 11px; left: 11px; padding: 7px 10px; background: #122f2e; border: 1px solid #80b0a060; color: #eff8eb; border-radius: 7px; font-size: 11px; font-weight: 650; }
+    .radar-key { position: absolute; right: 12px; bottom: 15px; display: flex; align-items: center; gap: 5px; font-size: 11px; color: #d3efeb; }
+    .radar-key::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: #7de6d9; }
+
+    .current { padding: 17px 1px 14px; }
+    .current h1 { font-size: 26px; font-weight: 740; line-height: 1.15; letter-spacing: -.055em; }
+    .current-reading { position: relative; display: flex; align-items: center; justify-content: space-between; padding-right: 19px; }
+    .current-temperature { display: block; margin: 0 0 3px; font-size: clamp(72px, 20vw, 94px); font-weight: 650; line-height: .96; letter-spacing: -.095em; }
+    .current-icon { display: grid; place-items: center; width: 100px; height: 86px; border-radius: 46% 54% 60% 40%; background: #e6ede8; }
+    .current-icon .wx { scale: 1.47; }
+    .feels { color: var(--muted); font-size: 14px; }
+    .conditions { margin-top: 13px; font-size: 17px; font-weight: 720; }
+    .nowcast { margin-top: 3px; font-size: 14px; line-height: 1.35; }
+
+    .comfort-card { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) 22px; gap: 11px; align-items: center; text-align: left; padding: 12px; background: #f0ecdc; border: 1px solid #e4ddc6; border-radius: 14px; cursor: pointer; }
+    .comfort-card:hover { background: #ece5cf; }
+    .score-badge { --score-color: var(--fine); position: relative; display: grid; place-content: center; text-align: center; width: 61px; height: 61px; border-radius: 50%; isolation: isolate; background: conic-gradient(var(--score-color) calc(var(--score, 77) * 1%), #dedfd3 0); font-variant-numeric: tabular-nums; }
+    .score-badge::before { position: absolute; inset: 4px; border-radius: 50%; background: var(--badge-fill, #f8f6ed); z-index: -1; content: ""; }
+    .score-badge strong { font-size: 27px; line-height: .98; font-weight: 770; letter-spacing: -.05em; }
+    .score-badge small { display: block; font-size: 10px; line-height: 1.3; color: var(--muted); }
+    .comfort-copy { display: grid; gap: 4px; }
+    .comfort-copy strong { font-size: 14px; letter-spacing: -.015em; }
+    .comfort-copy > span:last-child { color: #3e554e; font-size: 12px; line-height: 1.35; }
+    .forward { justify-self: center; font-size: 23px; color: var(--teal); }
+
+    .panel { margin-top: 12px; padding: 15px 13px 10px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; margin-bottom: 11px; }
+    .section-heading h2 { font-size: 17px; letter-spacing: -.035em; font-weight: 750; }
+    .section-heading p { color: var(--muted); font-size: 11px; }
+    .horizontal { overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: #b6c8be transparent; }
+    .hourly { display: flex; padding: 0 0 5px; }
+    .hourly li { flex: 0 0 59px; display: grid; place-items: center; align-content: start; gap: 3px; min-height: 91px; padding: 4px 2px 6px; border-right: 1px solid #ecf0e9; }
+    .hourly li:last-child { border-right: 0; }
+    .hourly time { color: #48605d; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .hourly .chance { min-height: 13px; color: #306f81; font-size: 10px; }
+    .hourly strong { font-size: 16px; letter-spacing: -.05em; }
+    .hourly .event { font-size: 12px; letter-spacing: 0; }
+
+    .wx { display: inline-block; position: relative; width: 34px; height: 31px; isolation: isolate; flex: none; }
+    .wx:not(.sunset):not(.sun)::before { position: absolute; content: ""; left: 2px; top: 13px; width: 29px; height: 12px; background: #8eb6bf; border-radius: 13px; box-shadow: inset 0 -3px #739ea92b; }
+    .wx:not(.sunset):not(.sun)::after { position: absolute; content: ""; left: 7px; top: 6px; width: 18px; height: 16px; background: #8eb6bf; border-radius: 50%; z-index: -1; }
+    .wx.cloud { background: radial-gradient(circle at 75% 38%, #d2e0dc 0 8px, transparent 8.5px); }
+    .wx.snow .flake { position: absolute; left: 12px; top: 21px; color: #377c8d; font-size: 12px; line-height: 14px; }
+    .wx.sunset::before, .wx.sun::before { position: absolute; content: ""; left: 9px; top: 6px; width: 17px; height: 17px; border-radius: 50%; background: #efb441; box-shadow: 0 0 0 3px #f6dea4; }
+    .wx.sunset::before { clip-path: inset(-4px -4px 6px -4px); }
+    .wx.sunset::after { position: absolute; content: "↓"; left: 3px; right: 3px; top: 17px; text-align: center; border-top: 1px solid #abafa0; color: #367581; font-size: 14px; line-height: 14px; }
+
+    .signals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; padding-bottom: 13px; }
+    .signals h2 { grid-column: 1 / -1; }
+    .signal { display: flex; align-items: flex-start; gap: 7px; padding: 7px 0; }
+    .signal i { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: #eaf2eb; font-size: 14px; font-style: normal; color: var(--teal); }
+    .signal span, .signal strong { display: block; }
+    .signal strong { font-size: 11px; font-weight: 730; }
+    .signal span { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+    .outlook { padding-bottom: 13px; }
+    .forecast-scroll { padding-bottom: 4px; }
+    .forecast-body { --day: 57px; width: calc(10 * var(--day)); }
+    .forecast-days, .forecast-temps { display: grid; grid-template-columns: repeat(10, var(--day)); align-items: stretch; text-align: center; }
+    .day { display: grid; place-items: center; gap: 2px; margin: 0 2px; padding: 6px 1px 3px; border-radius: 8px; background: #f1f5ee; font-size: 13px; }
+    .day:first-child { background: #e3efe4; }
+    .day.weekend strong { color: #a75444; }
+    .day small { font-size: 10px; color: var(--muted); }
+    .forecast-temps { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 730; margin: 8px 0; }
+    .forecast-temps.night { color: var(--muted); margin-top: 3px; }
+    .temp-chart { display: block; width: 100%; height: 84px; }
+    .temp-legend { display: flex; gap: 13px; font-size: 11px; color: var(--muted); }
+    .temp-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .temp-legend span::before { content: ""; width: 9px; height: 3px; border-radius: 2px; background: #30796d; }
+    .temp-legend span:last-child::before { background: #98a7ab; }
+
+    .sheet { width: min(100%, var(--app-width)); max-width: none; max-height: min(93dvh, 780px); margin: 0 auto; inset: auto 0 0; padding: 0; overflow: auto; overscroll-behavior: contain; background: var(--white); color: var(--ink); border: 0; border-top: 1px solid #dfe7db; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px #173a3630; }
+    .sheet[open] { animation: rise .2s ease-out; }
+    .sheet::backdrop { background: #0c2629a0; }
+    @keyframes rise { from { transform: translateY(28px); opacity: .8; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-inner { padding: 0 17px max(20px, env(safe-area-inset-bottom)); }
+    .sheet-top { display: flex; justify-content: space-between; align-items: center; min-height: 59px; gap: 12px; }
+    .sheet-top h2 { font-size: 15px; font-weight: 750; letter-spacing: -.015em; }
+    .close-sheet { display: grid; place-items: center; border: 1px solid var(--line); border-radius: 11px; width: 36px; height: 36px; flex: none; background: #f2f5ef; cursor: pointer; font-size: 23px; line-height: 1; }
+    .date-tabs { display: flex; gap: 5px; margin-inline: -2px; padding: 4px 2px 6px; }
+    .date-tabs button { white-space: nowrap; border-radius: 8px; border: 1px solid var(--line); padding: 7px 11px; min-height: 36px; background: #f3f5ef; font-size: 13px; cursor: pointer; }
+    .date-tabs button[aria-selected="true"] { background: var(--teal); border-color: var(--teal); color: white; font-weight: 650; }
+    .daily-headline { margin: 19px 0 16px; font-size: clamp(31px, 9.5vw, 42px); min-height: 2em; max-width: 355px; line-height: 1.01; letter-spacing: -.065em; font-weight: 760; text-wrap: balance; }
+    .reading { background: #f3f5ec; border: 1px solid #dde5d7; border-radius: 12px; }
+    .reading-toggle { display: grid; align-items: center; text-align: left; grid-template-columns: auto 1fr 30px; gap: 10px; background: transparent; border: 0; border-radius: 12px; width: 100%; padding: 9px 10px; cursor: pointer; }
+    .reading-toggle .score-badge { width: 47px; height: 47px; }
+    .reading-toggle .score-badge strong { font-size: 22px; }
+    .reading-time { display: block; margin-bottom: 3px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .reading-status { font-size: 15px; font-weight: 720; }
+    .toggle-glyph { justify-self: center; width: 9px; height: 9px; translate: 0 -2px; border-bottom: 2px solid var(--teal); border-right: 2px solid var(--teal); rotate: 45deg; }
+    .reading-toggle[aria-expanded="true"] .toggle-glyph { translate: 0 2px; rotate: 225deg; }
+    .details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 8px 11px 11px; margin: 0 10px; border-top: 1px solid #dbe3d3; }
+    .details dt { color: var(--muted); font-size: 11px; }
+    .details dd { margin-top: 2px; font-size: 13px; font-weight: 700; }
+
+    .chart { --chart-height: 106px; position: relative; margin-top: 19px; padding-top: 1px; border-radius: 5px; touch-action: pan-y; cursor: ew-resize; }
+    .bars { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 2px; height: calc(var(--chart-height) + 1px); border-bottom: 1px solid #b5c5b6; background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #eaf0e7 calc(25% - 1px) 25%); }
+    .bar { position: relative; align-self: stretch; display: flex; align-items: end; justify-content: center; }
+    .bar::before { content: ""; display: block; width: 100%; height: calc(var(--value) * 1%); background: var(--fill); border-radius: 4px 4px 0 0; }
+    .bar.past::before { background: #dce5db; }
+    .bar.selected::before { background: var(--fill); outline: 1.5px solid var(--ink); outline-offset: -1.5px; }
+    .bar.selected::after { content: ""; position: absolute; bottom: calc(var(--value) * 1% + 5px); width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+    .chart-axis { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; margin-top: 6px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .chart-axis span { grid-row: 1; justify-self: center; }
+    .chart-axis span:nth-child(2) { grid-column: 7; }
+    .chart-axis span:nth-child(3) { grid-column: 13; }
+    .chart-axis span:nth-child(4) { grid-column: 19; }
+    .chart-axis span:nth-child(5) { grid-column: 24; }
+    .vote { display: flex; justify-content: space-between; align-items: center; margin-top: 17px; border: 1px solid var(--line); padding: 8px 10px; border-radius: 10px; color: #415653; font-size: 13px; }
+    .vote-options { display: flex; gap: 5px; }
+    .vote-options span { background: #edf2eb; padding: 4px 9px; border-radius: 6px; font-size: 11px; }
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 8px; margin-top: 15px; font-size: 11px; line-height: 1.3; }
+    .legend li { display: flex; align-items: center; gap: 5px; }
+    .legend li::before { content: ""; flex: 0 0 7px; height: 7px; border-radius: 2px; background: var(--tone); }
+
+    @media (max-width: 350px) {
+      .page { padding-inline: 12px; }
+      .sheet-inner { padding-inline: 13px; }
+      .comfort-card { gap: 8px; padding: 10px; }
+      .comfort-copy > span:last-child { font-size: 11px; }
+    }
+    @media (max-height: 650px) {
+      .daily-headline { margin-block: 12px; }
+      .chart { --chart-height: 86px; margin-top: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <p class="wordmark"><span class="wordmark-icon" aria-hidden="true">❄</span>Погода</p>
+      <time class="date" datetime="2026-12-10">Четверг, 10 декабря</time>
+    </header>
+
+    <figure class="radar">
+      <canvas id="radar" width="776" height="308" role="img" aria-label="Статичная схема Москвы и области. Полоса снега к западу от города."></canvas>
+      <figcaption>Карта осадков</figcaption><span class="radar-key">Снег</span>
+    </figure>
+
+    <section class="current" aria-labelledby="city">
+      <h1 id="city">Москва</h1>
+      <div class="current-reading">
+        <div><strong class="current-temperature">−5°</strong><p class="feels">Ощущается как −9°</p></div>
+        <div class="current-icon" aria-hidden="true"><span class="wx cloud"></span></div>
+      </div>
+      <p class="conditions">Пасмурно</p>
+      <p class="nowcast">Слабый снег с 16:00 до 18:00</p>
+    </section>
+
+    <button class="comfort-card" id="open-sheet" type="button" aria-haspopup="dialog">
+      <span class="score-badge"><strong id="home-score">77</strong><small>из 100</small></span>
+      <span class="comfort-copy">
+        <strong>Полная картина дня</strong>
+        <span>В целом на улице приемлемо: холодно, но ветер слабый</span>
+      </span>
+      <span class="forward" aria-hidden="true">↗</span>
+    </button>
+
+    <section class="panel" aria-labelledby="hourly-title">
+      <div class="section-heading"><h2 id="hourly-title">Почасовой прогноз</h2><p>Местное время</p></div>
+      <div class="horizontal"><ul id="hourly" class="hourly"></ul></div>
+    </section>
+
+    <section class="panel signals" aria-labelledby="signals-title">
+      <h2 id="signals-title" class="section-heading" style="font-size:17px;margin-bottom:0">Погода и самочувствие</h2>
+      <div class="signal"><i aria-hidden="true">≋</i><div><strong>Магнитное поле</strong><span>Спокойное</span></div></div>
+      <div class="signal"><i aria-hidden="true">◴</i><div><strong>Давление</strong><span>742 мм рт. ст.</span></div></div>
+      <div class="signal"><i aria-hidden="true">☾</i><div><strong>Луна</strong><span>Молодая луна</span></div></div>
+      <div class="signal"><i aria-hidden="true">☼</i><div><strong>УФ-индекс</strong><span>0, низкий</span></div></div>
+    </section>
+
+    <section class="panel outlook" aria-labelledby="outlook-title">
+      <div class="section-heading"><h2 id="outlook-title">Прогноз на 10 дней</h2><p>Краткий прогноз</p></div>
+      <p class="temp-legend"><span>День</span><span>Ночь</span></p>
+      <div class="forecast-scroll horizontal" style="margin-top:9px">
+        <div class="forecast-body">
+          <ul class="forecast-days" id="forecast-days"></ul>
+          <ul class="forecast-temps" id="day-temps" aria-label="Дневная температура"></ul>
+          <canvas class="temp-chart" id="temperature-chart" width="1140" height="168" aria-hidden="true"></canvas>
+          <ul class="forecast-temps night" id="night-temps" aria-label="Ночная температура"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="sheet" id="comfort-sheet" aria-labelledby="sheet-title">
+    <div class="sheet-inner">
+      <header class="sheet-top">
+        <h2 id="sheet-title">Картина дня · индекс комфорта</h2>
+        <button type="button" class="close-sheet" id="close-sheet" aria-label="Закрыть" autofocus>×</button>
+      </header>
+      <div class="date-tabs horizontal" id="date-tabs" role="tablist" aria-label="Дни прогноза"></div>
+      <section id="daily-panel" role="tabpanel">
+        <h3 class="daily-headline" id="daily-headline"></h3>
+        <div class="reading">
+          <button type="button" id="reading-toggle" class="reading-toggle" aria-expanded="false" aria-controls="weather-details">
+            <span class="score-badge" id="reading-badge"><strong id="reading-score"></strong></span>
+            <span><span id="reading-time" class="reading-time"></span><span id="reading-status" class="reading-status"></span></span>
+            <span class="toggle-glyph" aria-hidden="true"></span>
+          </button>
+          <dl id="weather-details" class="details" hidden>
+            <div><dt>Ощущается</dt><dd id="reading-feels"></dd></div>
+            <div><dt>Ветер</dt><dd id="reading-wind"></dd></div>
+            <div><dt>Осадки</dt><dd id="reading-snow"></dd></div>
+            <div><dt>УФ-индекс</dt><dd>0, низкий</dd></div>
+          </dl>
+        </div>
+        <div class="chart" id="comfort-chart" role="slider" tabindex="0" aria-label="Индекс комфорта по часам" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="23" aria-valuenow="14">
+          <div class="bars" id="bars" aria-hidden="true"></div>
+          <div class="chart-axis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+        </div>
+        <div class="vote" id="vote"><span>Сейчас приемлемо?</span><span class="vote-options"><span>Да</span><span>Нет</span></span></div>
+        <ul class="legend" aria-label="Шкала комфорта">
+          <li style="--tone:var(--good)">80–100, хорошо</li><li style="--tone:var(--fine)">50–79, приемлемо</li>
+          <li style="--tone:var(--rough)">30–49, некомфортно</li><li style="--tone:var(--bad)">0–29, плохо</li>
+        </ul>
+      </section>
+    </div>
+  </dialog>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const currentHour = 14;
+    const currentTime = '14:50';
+    const temperature = (value) => `${String(value).replace('-', '−')}°`;
+    const precipitation = ['нет', 'небольшой снег', 'умеренный снег', 'сильный снег', 'небольшой мокрый снег'];
+
+    // Each row starts an interval: hour, index, feels-like °C, wind m/s, precipitation code.
+    // The following row starts the next interval. Every day ends at 23:59.
+    const days = [
+      { label: 'Сегодня', title: 'Весь день зябко. Ух', intervals: [
+        [0, 75, -9, 2.2, 0], [1, 77, -8, 2, 0], [2, 75, -9, 1.8, 0], [3, 75, -9, 1.7, 0],
+        [7, 73, -10, 1.7, 0], [10, 73, -10, 1.6, 0], [11, 75, -9, 1.5, 0],
+        [12, 74, -9, 1.6, 1], [13, 74, -9, 1.5, 1], [14, 77, -8, 1.3, 0], [15, 77, -8, 1.2, 0],
+        [16, 79, -7, 1, 0], [17, 78, -7, 1.1, 1], [18, 75, -9, 1.2, 0], [19, 75, -9, 1.5, 0],
+        [20, 73, -10, 1.6, 0], [21, 73, -10, 1.7, 0], [22, 73, -10, 2, 0], [23, 73, -10, 1.7, 0]
+      ] },
+      { label: 'Завтра', title: 'Весь день морозно', intervals: [
+        [0, 72, -11, 1.6, 0], [3, 72, -11, 1.7, 0], [5, 70, -12, 1.5, 0], [6, 68, -13, 1.6, 0],
+        [7, 66, -14, 1.5, 0], [8, 66, -14, 1.7, 0], [9, 65, -15, 2, 0], [10, 63, -16, 2, 0],
+        [11, 66, -14, 1.7, 0], [12, 63, -16, 2, 0], [14, 65, -15, 2.2, 0], [15, 64, -15, 2.2, 0],
+        [16, 63, -16, 2.2, 0], [17, 63, -16, 2.4, 0], [18, 62, -16, 3, 0], [19, 59, -17, 3.4, 0],
+        [20, 60, -16, 3.4, 0], [21, 60, -16, 3.5, 0], [23, 59, -16, 3.7, 0]
+      ] },
+      { label: 'Сб, 12', title: 'Утром морозно', intervals: [
+        [0, 59, -16, 3.7, 0], [2, 58, -16, 3.9, 0], [4, 58, -16, 4, 0], [5, 57, -16, 4.1, 0],
+        [6, 56, -16, 4, 0], [7, 57, -16, 4, 0], [8, 55, -16, 4.3, 0], [11, 53, -15, 4.5, 1],
+        [12, 65, -13, 3.2, 1], [13, 59, -14, 4, 1], [14, 57, -13, 4.3, 1], [15, 51, -13, 4.8, 1],
+        [16, 53, -13, 4.6, 1], [17, 56, -13, 4.3, 1], [18, 57, -12, 4.4, 1], [19, 57, -12, 4.3, 1],
+        [20, 58, -12, 4.1, 2], [21, 59, -12, 4.1, 2], [23, 55, -12, 4.3, 2]
+      ] },
+      { label: 'Вс, 13', title: 'Вечером морозит и заметает', intervals: [
+        [0, 57, -11, 4.1, 2], [1, 52, -11, 4.4, 2], [3, 45, -11, 4.8, 2], [4, 43, -11, 5, 3],
+        [5, 40, -10, 5, 3], [7, 39, -10, 5.3, 3], [8, 41, -10, 5.3, 3], [9, 40, -9, 5.4, 3],
+        [10, 35, -9, 6, 2], [11, 36, -9, 6, 2], [12, 36, -10, 6, 2], [13, 40, -9, 6, 2],
+        [14, 41, -8, 5.8, 2], [15, 40, -9, 5.5, 2], [16, 46, -8, 5.1, 2], [17, 24, -8, 4.9, 3],
+        [18, 21, -8, 4, 3], [19, 19, -14, 8.3, 3], [20, 25, -13, 8.1, 1], [21, 72, -9, 3.2, 0]
+      ] },
+      { label: 'Пн, 14', title: 'Весь день холодно', intervals: [
+        [0, 71, -11, 2.9, 0], [3, 72, -11, 2.5, 0], [6, 69, -11, 3.2, 1], [9, 67, -11, 3.5, 2],
+        [12, 65, -11, 4, 2], [15, 70, -10, 3.4, 2], [18, 69, -11, 3.2, 1], [21, 69, -12, 2.7, 0]
+      ] },
+      { label: 'Вт, 15', title: 'Весь день холодно', intervals: [
+        [0, 70, -12, 2.4, 1], [3, 67, -13, 2.5, 2], [6, 67, -12, 3, 2], [9, 67, -12, 3.2, 1],
+        [12, 65, -12, 3.9, 0], [15, 66, -11, 3.7, 2], [18, 70, -11, 3, 1], [21, 74, -10, 2.2, 1]
+      ] },
+      { label: 'Ср, 16', title: 'Весь день зябко. Ух', intervals: [
+        [0, 72, -11, 2, 1], [3, 72, -11, 1.7, 1], [6, 70, -12, 1.8, 1], [9, 68, -13, 2.2, 1],
+        [12, 69, -12, 3, 0], [15, 64, -13, 3.7, 0], [18, 61, -15, 3.7, 1], [21, 60, -16, 3.7, 0]
+      ] },
+      { label: 'Чт, 17', title: 'Весь день зябко. Ух', intervals: [
+        [0, 71, -11, 2.7, 1], [3, 74, -10, 2, 1], [6, 76, -9, 1.2, 1], [9, 79, -7, 0.6, 1],
+        [12, 81, -6, 1, 1], [15, 77, -8, 1.3, 1], [18, 77, -8, 1.6, 0], [21, 77, -8, 1.8, 4]
+      ] },
+      { label: 'Пт, 18', title: 'Вечером морозно', intervals: [
+        [0, 76, -8, 3, 1], [3, 64, -11, 4, 0], [6, 61, -13, 3.9, 0], [9, 59, -14, 4, 4],
+        [12, 68, -9, 3.9, 2], [15, 69, -10, 3.7, 0], [18, 64, -14, 3.4, 0], [21, 63, -15, 3, 0]
+      ] },
+      { label: 'Сб, 19', title: 'Весь день дует. Держитесь', intervals: [
+        [0, 62, -16, 2.9, 0], [3, 61, -17, 2.7, 0], [6, 56, -20, 3, 0], [9, 53, -21, 3.5, 0],
+        [12, 60, -16, 3.5, 0], [15, 59, -15, 4, 2], [18, 53, -17, 4.4, 2], [21, 47, -20, 4.8, 0]
+      ] }
+    ];
+
+    for (const day of days) {
+      day.hours = day.intervals.flatMap(([start, score, feels, wind, snow], index) => {
+        const end = day.intervals[index + 1]?.[0] ?? 24;
+        return Array.from({ length: end - start }, () => ({ score, feels, wind, snow }));
+      });
+    }
+
+    const hourly = [
+      ['13:00', 'snow', -5, 90], ['14:00', 'cloud', -5], ['15:00', 'cloud', -5], ['15:56', 'sunset'],
+      ['16:00', 'snow', -5, 30], ['17:00', 'snow', -5, 30], ['18:00', 'cloud', -5], ['19:00', 'cloud', -5],
+      ['20:00', 'cloud', -6], ['21:00', 'cloud', -6], ['22:00', 'cloud', -6], ['23:00', 'cloud', -6],
+      ['00:00', 'cloud', -7], ['01:00', 'cloud', -7], ['02:00', 'cloud', -7], ['03:00', 'cloud', -7],
+      ['04:00', 'cloud', -7], ['05:00', 'cloud', -8], ['06:00', 'cloud', -9], ['07:00', 'cloud', -10],
+      ['08:00', 'cloud', -10]
+    ];
+
+    const outlook = [
+      ['Чт', 'Сегодня', 'snow', -5, -9], ['Пт', '11', 'cloud', -10, -10], ['Сб', '12', 'snow', -6, -6],
+      ['Вс', '13', 'snow', -2, -6], ['Пн', '14', 'snow', -5, -8], ['Вт', '15', 'snow', -6, -7],
+      ['Ср', '16', 'cloud', -7, -6], ['Чт', '17', 'snow', -3, -5], ['Пт', '18', 'snow', -4, -12],
+      ['Сб', '19', 'snow', -9, -16]
+    ];
+
+    function icon(weather) {
+      const description = { snow: 'Снег', cloud: 'Пасмурно', sunset: 'Закат' };
+      return `<span class="wx ${weather}" role="img" aria-label="${description[weather]}">${weather === 'snow' ? '<span aria-hidden="true" class="flake">✻</span>' : ''}</span>`;
+    }
+
+    $('hourly').innerHTML = hourly.map(([time, weather, temp, chance]) => `
+      <li><time>${time}</time>${icon(weather)}<span class="chance">${chance ? `${chance}%` : ''}</span>
+      ${weather === 'sunset' ? '<strong class="event">Закат</strong>' : `<strong>${temperature(temp)}</strong>`}</li>`).join('');
+
+    $('forecast-days').innerHTML = outlook.map(([weekday, date, weather]) => `
+      <li class="day${['Сб', 'Вс'].includes(weekday) ? ' weekend' : ''}"><strong>${weekday}</strong><small>${date}</small>${icon(weather)}</li>`).join('');
+    $('day-temps').innerHTML = outlook.map((row) => `<li>${temperature(row[3])}</li>`).join('');
+    $('night-temps').innerHTML = outlook.map((row) => `<li>${temperature(row[4])}</li>`).join('');
+
+    function drawTemperatureChart() {
+      const ctx = $('temperature-chart').getContext('2d');
+      ctx.scale(2, 2);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#e6ece4';
+      for (const y of [15, 40, 65]) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(570, y); ctx.stroke();
+      }
+      for (const [column, color] of [[4, '#98a7ab'], [3, '#30796d']]) {
+        const points = outlook.map((row, i) => [28.5 + i * 57, 8 + (-row[column] - 2) * 4.6]);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (let i = 1; i < points.length; i++) {
+          const [oldX, oldY] = points[i - 1];
+          const [x, y] = points[i];
+          const middleX = (oldX + x) / 2;
+          ctx.bezierCurveTo(middleX, oldY, middleX, y, x, y);
+        }
+        ctx.stroke();
+        for (const point of points) {
+          ctx.beginPath(); ctx.arc(...point, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    function drawRadar() {
+      const ctx = $('radar').getContext('2d');
+      ctx.scale(2, 2);
+      const background = ctx.createLinearGradient(0, 0, 388, 154);
+      background.addColorStop(0, '#173f40');
+      background.addColorStop(1, '#1b3435');
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, 388, 154);
+
+      function path(points, color, width, fill) {
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (const point of points.slice(1)) ctx.lineTo(...point);
+        if (fill) {
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+          return;
+        }
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+
+      for (let y = 10; y < 154; y += 14) {
+        for (let x = 4; x < 388; x += 14) {
+          ctx.fillStyle = '#bedfda21';
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+      for (const woods of [
+        [[118, 0], [163, 0], [171, 13], [156, 23], [147, 20], [141, 35], [119, 26], [122, 13]],
+        [[0, 100], [28, 102], [39, 93], [57, 104], [43, 126], [61, 138], [59, 154], [0, 154]],
+        [[281, 0], [342, 0], [351, 12], [325, 29], [303, 27], [294, 41], [274, 33]],
+        [[274, 91], [286, 97], [297, 90], [321, 110], [343, 105], [369, 122], [389, 120], [388, 154], [266, 154], [281, 132], [267, 119]],
+        [[167, 130], [171, 118], [188, 118], [203, 140], [192, 154], [157, 154]]
+      ]) path(woods, '#587b6458', 0, true);
+
+      for (const road of [
+        [[0, 48], [45, 50], [80, 46], [112, 52], [145, 57], [186, 55], [221, 69], [265, 66], [298, 57], [333, 63], [388, 54]],
+        [[0, 93], [32, 90], [66, 94], [107, 86], [144, 81], [176, 86], [206, 75], [235, 83], [277, 83], [312, 93], [357, 91], [388, 103]],
+        [[40, 154], [78, 124], [117, 114], [160, 101], [185, 87], [204, 74], [218, 48], [252, 29], [282, 20], [330, 16], [388, 22]],
+        [[183, 0], [174, 27], [185, 46], [194, 66], [205, 76], [222, 90], [226, 114], [253, 134], [267, 154]],
+        [[96, 0], [115, 26], [138, 29], [163, 46], [175, 62], [195, 74], [207, 100], [210, 125], [215, 154]],
+        [[289, 0], [283, 24], [254, 44], [249, 62], [236, 84], [252, 109], [285, 114], [310, 151]],
+        [[7, 12], [45, 25], [76, 19], [114, 28], [150, 43], [159, 72], [149, 113], [137, 154]],
+        [[337, 0], [351, 28], [352, 58], [343, 79], [361, 112], [380, 135], [388, 145]],
+        [[3, 130], [65, 127], [100, 133], [127, 125], [161, 130], [184, 116], [205, 108], [242, 120], [279, 127], [330, 122], [388, 126]],
+        [[44, 0], [72, 32], [68, 61], [83, 87], [81, 113], [101, 154]]
+      ]) path(road, '#97b9aa60', 1);
+
+      for (const [rx, ry] of [[18, 13], [37, 27], [61, 44]]) {
+        ctx.beginPath();
+        ctx.ellipse(205, 74, rx, ry, -.22, 0, Math.PI * 2);
+        ctx.strokeStyle = '#c9dcc381';
+        ctx.lineWidth = .85;
+        ctx.stroke();
+      }
+      path([[0, 76], [17, 69], [36, 76], [55, 66], [72, 74], [102, 69], [123, 80], [136, 74], [148, 87], [166, 84], [176, 72], [188, 75], [198, 83], [209, 81], [215, 96], [230, 99], [235, 113], [252, 112], [264, 128], [297, 137], [314, 154]], '#68a6ab96', 2);
+      path([[0, 34], [18, 28], [32, 34], [45, 29], [58, 48], [75, 43], [94, 54], [93, 63], [113, 69], [118, 82], [110, 93], [121, 104], [103, 113], [91, 109], [72, 119], [66, 108], [49, 111], [41, 96], [23, 90], [9, 91], [0, 79]], '#70dfd54d', 0, true);
+      path([[14, 45], [31, 47], [46, 40], [59, 56], [78, 52], [88, 65], [102, 73], [94, 83], [101, 96], [87, 105], [73, 100], [59, 105], [50, 90], [35, 91], [25, 78], [11, 76]], '#79eddb62', 0, true);
+      path([[22, 55], [38, 57], [54, 51], [62, 65], [78, 62], [92, 73], [84, 82], [89, 93], [76, 96], [63, 90], [52, 94], [46, 81], [33, 82]], '#8df3e67e', 0, true);
+
+      ctx.font = '10px sans-serif';
+      for (const [name, x, y] of [['Звенигород', 26, 77], ['Одинцово', 126, 109], ['Химки', 159, 31], ['Мытищи', 239, 31], ['Балашиха', 274, 75], ['Московский', 135, 137]]) {
+        ctx.strokeStyle = '#173b3a'; ctx.lineWidth = 2.5; ctx.strokeText(name, x, y);
+        ctx.fillStyle = '#c9e8db'; ctx.fillText(name, x, y);
+      }
+      ctx.beginPath(); ctx.arc(205, 69, 8, 0, Math.PI * 2); ctx.fillStyle = '#e9b65a'; ctx.fill();
+      ctx.beginPath(); ctx.arc(205, 69, 3, 0, Math.PI * 2); ctx.fillStyle = '#173b3a'; ctx.fill();
+      ctx.font = 'bold 12px sans-serif';
+      ctx.strokeStyle = '#173b3a'; ctx.lineWidth = 3; ctx.strokeText('Москва', 216, 73);
+      ctx.fillStyle = '#fff9e2'; ctx.fillText('Москва', 216, 73);
+    }
+
+    drawTemperatureChart();
+    drawRadar();
+
+    const sheet = $('comfort-sheet');
+    const dateTabs = $('date-tabs');
+    const chart = $('comfort-chart');
+    const bars = $('bars');
+    const readingToggle = $('reading-toggle');
+    const details = $('weather-details');
+    const homeScore = days[0].hours[currentHour].score;
+    $('home-score').textContent = homeScore;
+    $('home-score').parentElement.style.setProperty('--score', homeScore);
+    const winds = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+    let selectedDay = 0;
+    let selectedHour = currentHour;
+    let drag = null;
+
+    const thresholds = [
+      { min: 80, label: 'Хорошо', color: 'var(--good)' },
+      { min: 50, label: 'Приемлемо', color: 'var(--fine)' },
+      { min: 30, label: 'Некомфортно', color: 'var(--rough)' },
+      { min: 0, label: 'Плохо', color: 'var(--bad)' }
+    ];
+    const levelFor = (score) => thresholds.find((threshold) => score >= threshold.min);
+    dateTabs.innerHTML = days.map((day, i) => `<button type="button" id="date-${i}" role="tab" aria-controls="daily-panel">${day.label}</button>`).join('');
+    bars.innerHTML = Array.from({ length: 24 }, () => '<span class="bar"></span>').join('');
+    const tabButtons = [...dateTabs.children];
+    const barElements = [...bars.children];
+
+    function selectHour(hour) {
+      selectedHour = Math.min(23, Math.max(0, hour));
+      const { score, feels, wind, snow } = days[selectedDay].hours[selectedHour];
+      const { label, color } = levelFor(score);
+      const time = selectedDay === 0 && selectedHour === currentHour ? `Сейчас · ${currentTime}` : `${selectedHour}:00`;
+      $('reading-time').textContent = time;
+      $('reading-score').textContent = score;
+      $('reading-status').textContent = label;
+      $('reading-badge').style.setProperty('--score', score);
+      $('reading-badge').style.setProperty('--score-color', color);
+      $('reading-feels').textContent = temperature(feels);
+      $('reading-wind').textContent = `${winds.format(wind)} м/с`;
+      $('reading-snow').textContent = precipitation[snow];
+      chart.setAttribute('aria-valuenow', selectedHour);
+      chart.setAttribute('aria-valuetext', `${time}, ${score}, ${label.toLowerCase()}`);
+      for (const [index, bar] of barElements.entries()) bar.classList.toggle('selected', index === selectedHour);
+    }
+
+    function selectDay(index) {
+      selectedDay = index;
+      const day = days[index];
+      for (const [i, tab] of tabButtons.entries()) {
+        tab.tabIndex = i === index ? 0 : -1;
+        tab.setAttribute('aria-selected', String(i === index));
+      }
+      $('daily-panel').setAttribute('aria-labelledby', tabButtons[index].id);
+      $('daily-headline').textContent = day.title;
+      $('vote').hidden = index !== 0;
+      for (const [hour, bar] of barElements.entries()) {
+        const { score } = day.hours[hour];
+        bar.style.setProperty('--value', score);
+        bar.style.setProperty('--fill', levelFor(score).color);
+        bar.classList.toggle('past', index === 0 && hour < currentHour);
+      }
+      selectHour(currentHour);
+    }
+
+    function setDetails(open) {
+      details.hidden = !open;
+      readingToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    $('open-sheet').addEventListener('click', () => {
+      selectDay(0);
+      setDetails(false);
+      sheet.showModal();
+      sheet.scrollTop = 0;
+      dateTabs.scrollLeft = 0;
+      document.body.classList.add('sheet-open');
+    });
+    $('close-sheet').addEventListener('click', () => sheet.close());
+    sheet.addEventListener('close', () => document.body.classList.remove('sheet-open'));
+    sheet.addEventListener('click', (event) => {
+      if (event.target !== sheet) return;
+      const rect = sheet.getBoundingClientRect();
+      if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) sheet.close();
+    });
+    readingToggle.addEventListener('click', () => setDetails(details.hidden));
+
+    tabButtons.forEach((tab, index) => tab.addEventListener('click', () => {
+      selectDay(index);
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }));
+    dateTabs.addEventListener('keydown', (event) => {
+      const targets = { ArrowLeft: Math.max(0, selectedDay - 1), ArrowRight: Math.min(days.length - 1, selectedDay + 1), Home: 0, End: days.length - 1 };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      const index = targets[event.key];
+      selectDay(index);
+      tabButtons[index].focus();
+    });
+    chart.addEventListener('keydown', (event) => {
+      const targets = { ArrowLeft: selectedHour - 1, ArrowDown: selectedHour - 1, ArrowRight: selectedHour + 1, ArrowUp: selectedHour + 1, Home: 0, End: 23 };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      selectHour(targets[event.key]);
+    });
+
+    function pickBar(x) {
+      const rect = bars.getBoundingClientRect();
+      const hour = Math.min(23, Math.max(0, Math.floor(24 * (x - rect.left) / rect.width)));
+      if (hour !== selectedHour) selectHour(hour);
+    }
+
+    chart.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      drag = { id: event.pointerId, x: event.clientX, active: event.pointerType !== 'touch' };
+      chart.setPointerCapture(event.pointerId);
+      if (drag.active) pickBar(event.clientX);
+    });
+    chart.addEventListener('pointermove', (event) => {
+      if (drag?.id !== event.pointerId) return;
+      if (Math.abs(event.clientX - drag.x) > 5) drag.active = true;
+      if (drag.active) pickBar(event.clientX);
+    });
+    chart.addEventListener('pointerup', (event) => {
+      if (drag?.id !== event.pointerId) return;
+      pickBar(event.clientX);
+      drag = null;
+    });
+    chart.addEventListener('lostpointercapture', () => { drag = null; });
+    selectDay(0);
+  </script>
+</body>
+</html>
